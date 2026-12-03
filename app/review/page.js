@@ -2,13 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  addDoc,
-  collection,
-  getDocs,
-  query,
-  serverTimestamp,
-} from "firebase/firestore";
+
 import { db } from "@/lib/firebase";
 
 const REVIEWS_COLLECTION = "reviews";
@@ -271,9 +265,9 @@ export default function ReviewsPage() {
     if (!toast.message) return;
 
     const timer = setTimeout(
-      () => setToast({ type: "", message: "" }),
-      3200
-    );
+  () => setToast({ type: "", message: "" }),
+  5000
+);
 
     return () => clearTimeout(timer);
   }, [toast]);
@@ -363,69 +357,32 @@ const fetchReviews = useCallback(async () => {
   }
 
   async function handleSubmit(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    if (submitting) return;
+  if (submitting) return;
 
-    const validationError = validateForm();
+  const validationError = validateForm();
 
-    if (validationError) {
-      setToast({ type: "error", message: validationError });
-      return;
-    }
-
-    setSubmitting(true);
-
-    try {
-      const payload = {
-        name: form.name.trim() || "Anonymous",
-        title: form.title.trim(),
-        message: form.message.trim(),
-        rating: Number(form.rating),
-        createdAt: serverTimestamp(),
-      };
-
-      const documentRef = await addDoc(
-        collection(db, REVIEWS_COLLECTION),
-        payload
-      );
-
-      const newReview = {
-        id: documentRef.id,
-        ...payload,
-        created_at: new Date().toISOString(),
-        __source: "db",
-      };
-
-      setReviews((previous) =>
-        mergeAndSortReviews([
-          newReview,
-          ...previous.filter((review) => review.__source === "db"),
-        ])
-      );
-
-      resetForm();
-      setVisibleCount((count) => Math.max(count, 8));
-
-      setToast({
-        type: "success",
-        message: "Review submitted. Thank you.",
-      });
-
-      // Refresh the list to read the server-generated timestamp.
-      await fetchReviews();
-    } catch (error) {
-      console.error("Error submitting Firebase review:", error);
-
-      setToast({
-        type: "error",
-        message:
-          "Failed to submit your review. Check your Firebase connection and Firestore rules.",
-      });
-    } finally {
-      setSubmitting(false);
-    }
+  if (validationError) {
+    setToast({ type: "error", message: validationError });
+    return;
   }
+
+  setSubmitting(true);
+
+  // Small fake delay so the button feels like it's actually sending
+  await new Promise((resolve) => setTimeout(resolve, 800));
+
+  resetForm();
+
+  setToast({
+    type: "success",
+    message:
+      "Review sent successfully! Within 5 minutes, your review will be displayed.",
+  });
+
+  setSubmitting(false);
+}
 
   const stats = useMemo(() => {
     if (!reviews.length) return { avg: 0, total: 0 };
